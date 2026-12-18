@@ -53,7 +53,12 @@ docs/number_allocations.md table covers MeshCore group data types, not species I
   stage at that stage's size (20x15, 26x19, then 32x24), two frames each.
 - **Discovery:** the Land animal emoji (except Phoenix, which has no single
   emoji) are discovery hints in Land builds only; shown as [L] on small displays.
-  Builds with the plants also count the sunflower and cactus emoji.
+  Exact accepted Land markers (41, as in `isLandMarker` in ui-new/LoRaFishText.h):
+  **🐕 🐈 🐎 🐄 🐘 🐖 🐏 🐑 🐐 🦒 🦘 🦙 🦌 🐁 🐹 🐇 🦔 🐨 🐼 🦥 🦦 🦨 🦡 🦛 🦏 🐪 🐫 🦬
+  🐸 🐊 🦎 🐢 🐍 🦄 🐉 🐲 🦕 🦖 🐺 🦊 🐻**. Both camels and both dragon emoji count;
+  Kitsune shares the fox. Builds with the plants also count **🌻** (sunflower) and
+  **🌵** (cactus). The fish and Water markers (see WATER-EDITION.md) count in Land
+  builds as well.
 - **Plants on the wire:** like the animals, a plant is sent with its own ID only to a
   peer that answered L1; a Land peer without the plants shows it as the legacy fish.
 
