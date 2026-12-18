@@ -5239,11 +5239,19 @@ static void drawLoRaFishMonoDisplayNotice(DisplayDriver& display) {
 }
 
 static void drawLoRaFishAdoption(DisplayDriver& display) {
-  drawLoRaFishHeader(display,"AQUARIUM EGGS","");
+  // Land and Air pets live in a terrarium, Water pets in an aquarium.
+#if LORAGOTCHI_LAND_EDITION || LORAGOTCHI_AIR_EDITION
+  const char* const eggsTitle="TERRARIUM EGGS";
+  const char* const eggsFound="Terrarium detected!";
+#else
+  const char* const eggsTitle="AQUARIUM EGGS";
+  const char* const eggsFound="Aquarium detected!";
+#endif
+  drawLoRaFishHeader(display,eggsTitle,"");
   display.setColor(UIColor::primary_txt);
   const bool saving=loRaFishEggApplying || loRaFishEggSession.phase==LoRaFishEgg::Offered;
   display.drawTextCentered(display.width()/2,17,saving ? "Saving egg..." :
-      loRaFishEggSession.phase==LoRaFishEgg::Choose ? "Aquarium detected!" : "Looking for eggs...");
+      loRaFishEggSession.phase==LoRaFishEgg::Choose ? eggsFound : "Looking for eggs...");
   display.drawTextEllipsized(3,29,display.width()-6,loRaFishEggTankName);
   display.drawTextCentered(display.width()/2,41,saving ? "Retrying if needed" :
       loRaFishEggSession.phase==LoRaFishEgg::Choose ? "Choose egg in app" : "Checking support");
