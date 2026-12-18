@@ -4440,12 +4440,12 @@ static void drawLoRaFishAirHabitat(DisplayDriver& display) {
   const int cloudY[3]={top+5,top+17,top+8};
   display.setColor(UIColor::secondary_txt);
   // Pixel sun with small rays, tucked into the upper-right sky.
-  const int sx=w-28,sy=top+9;
-  display.drawRect(sx-5,sy-5,11,11);
-  display.fillRect(sx-2,sy-7,5,1);
-  display.fillRect(sx-2,sy+7,5,1);
-  display.fillRect(sx-8,sy,2,1);
-  display.fillRect(sx+7,sy,2,1);
+  const int sx=w-18,sy=top-6;
+  display.drawRect(sx-3,sy-3,7,7);
+  display.fillRect(sx-1,sy-5,3,1);
+  display.fillRect(sx-1,sy+5,3,1);
+  display.fillRect(sx-6,sy,2,1);
+  display.fillRect(sx+5,sy,2,1);
   // Three gently drifting, stepped pixel clouds.
   for (int i=0;i<3;i++) {
     const int x=(cloudX[i]+w+48-(drift/(i+2)))%(w+48)-24;
@@ -4506,12 +4506,13 @@ static void drawLoRaFishLandHabitat(DisplayDriver& display) {
   if (loRaFishColorDisplay) { drawLoRaFishLandColour(display); return; }
 #endif
   display.setColor(UIColor::secondary_txt);
-  const int sx=w-28,sy=top+9;
-  display.drawRect(sx-5,sy-5,11,11);
-  display.fillRect(sx-2,sy-7,5,1);
-  display.fillRect(sx-2,sy+7,5,1);
-  display.fillRect(sx-8,sy,2,1);
-  display.fillRect(sx+7,sy,2,1);
+  // Sun: a small square with four short rays, up in the open sky at the top right.
+  const int sx=w-18,sy=top-6;
+  display.drawRect(sx-3,sy-3,7,7);
+  display.fillRect(sx-1,sy-5,3,1);
+  display.fillRect(sx-1,sy+5,3,1);
+  display.fillRect(sx-6,sy,2,1);
+  display.fillRect(sx+5,sy,2,1);
   const int ridge=bottom-10;
   for(int x=0;x<w;x+=16) {
     const int rise=((x/16)%4==0)?7:((x/16)%4==1?4:2);
