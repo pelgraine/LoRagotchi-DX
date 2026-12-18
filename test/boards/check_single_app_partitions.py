@@ -10,8 +10,7 @@ NAMES = {
     'LilyGo_TBeam_1W_LoRaGotchi_DX_ble': ('t_beam_1w', 'lilygo_tbeam_1w_ble'),
     'Station_G2_LoRaGotchi_DX_ble': ('station-g2', 'station_g2_ble'),
     'Station_G3_ESP32_LoRaGotchi_DX_ble': ('station-g3-esp32', 'station_g3_esp32_ble'),
-    # T-Beam 1W2: a DX build and a Land build only.
-    'LilyGo_TBeam_1W2_LoRaGotchi_DX_ble': ('t_beam_1w', 'lilygo_tbeam_1w2_ble', ('land',)),
+    'LilyGo_TBeam_1W2_LoRaGotchi_DX_ble': ('t_beam_1w', 'lilygo_tbeam_1w2_ble'),
 }
 CSV = 'variants/loragotchi_experimental/single_app.csv'
 EXPECTED = [
@@ -40,7 +39,7 @@ def check_table(path):
 
 def check_config(config):
     expected = set()
-    for name, (board, suffix, *only) in NAMES.items():
+    for name, (board, suffix) in NAMES.items():
         cfg = config['env:' + name]
         actual_board = json.loads((ROOT / 'boards' / (board + '.json')).read_text())
         assert cfg['board'] == board
@@ -48,7 +47,7 @@ def check_config(config):
         assert actual_board['upload']['flash_size'] == '16MB'
         assert actual_board['upload']['maximum_size'] == 16777216
         expected.add('env:' + name)
-        for edition in (only[0] if only else ('water', 'air', 'land', 'dxpro')):
+        for edition in ('water', 'air', 'land', 'dxpro'):
             alias = 'env:' + edition + '_' + suffix
             if edition == 'air' and not (ROOT / 'variants/loragotchi_air/platformio.ini').exists():
                 continue

@@ -4,6 +4,7 @@
 #include <RadioLib.h>
 #include <helpers/radiolib/RadioLibWrappers.h>
 #include <helpers/radiolib/CustomLR2021Wrapper.h>
+#include "TBeam1W2Wrapper.h"
 #include <helpers/AutoDiscoverRTCClock.h>
 #include <helpers/sensors/EnvironmentSensorManager.h>
 #include "TBeam1W2Board.h"

@@ -27,6 +27,7 @@ water={
     'water_wio_tracker_l1_1w_ble':'WioTrackerL1-1W_LoRaGotchi_DX_ble',
     'water_thinknode_m2_ble':'ThinkNode_M2_LoRaFish_companion_ble',
     'water_lilygo_tbeam_1w_ble':'LilyGo_TBeam_1W_LoRaGotchi_DX_ble',
+    'water_lilygo_tbeam_1w2_ble':'LilyGo_TBeam_1W2_LoRaGotchi_DX_ble',
     'water_station_g2_ble':'Station_G2_LoRaGotchi_DX_ble',
     'water_station_g3_esp32_ble':'Station_G3_ESP32_LoRaGotchi_DX_ble',
     'water_heltec_v3_ble':'Heltec_v3_LoRaFish_companion_ble',
@@ -57,7 +58,7 @@ flags=' '.join(a['build_flags'])
 for expected in ['DISPLAY_CLASS=SSD1306Display','PIN_BOARD_SDA=13','PIN_BOARD_SCL=14',
                  'PIN_USER_BTN=9','PIN_USER_BTN_ANA=31','USE_SX1262','LORAGOTCHI_EXPERIMENTAL=1']:
  assert expected in flags,expected
-print('PASS 16 explicit Water aliases and RAK4630 DX alias; existing DX, pins, radio, memory and dependencies preserved')
+print('PASS 17 explicit Water aliases and RAK4630 DX alias; existing DX, pins, radio, memory and dependencies preserved')
 
 air={name.replace('water_','air_'):parent for name,parent in water.items()}
 for alias,parent in air.items():
@@ -67,10 +68,9 @@ for alias,parent in air.items():
   if key not in {'extends','build_flags'}:assert a[key]==value,(alias,key)
  assert a['build_flags']==p['build_flags']+['-D LORAGOTCHI_AIR_EDITION=1'],alias
 assert {s[4:] for s in config if s.startswith('env:air_')}==set(air)
-print('PASS 16 Air aliases; original DX/Water hardware, radio, memory and dependencies unchanged')
+print('PASS 17 Air aliases; original DX/Water hardware, radio, memory and dependencies unchanged')
 
 land={name.replace('water_','land_'):parent for name,parent in water.items()}
-land['land_lilygo_tbeam_1w2_ble']='LilyGo_TBeam_1W2_LoRaGotchi_DX_ble' # T-Beam 1W2: Land only, no Water/Air builds
 for alias,parent in land.items():
  assert 'env:'+alias in picker,alias # must be in platformio.ini (picker), not only platformio-meshcore.ini
  a=config['env:'+alias];p=config['env:'+parent]

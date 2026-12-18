@@ -62,6 +62,9 @@ inline bool isLandMarker(uint32_t code) {
     case 0x1F98E: case 0x1F422: case 0x1F40D: case 0x1F984: case 0x1F409: case 0x1F432:
     case 0x1F995: case 0x1F996:
     case 0x1F43A: case 0x1F98A: case 0x1F43B:return true; // wolf, fox, bear (Kitsune shares the fox)
+#if LORAGOTCHI_HAS_PLANTS
+    case 0x1F33B: case 0x1F335:return true; // sunflower, cactus (the Land plants, LoRaGotchiVersion.h)
+#endif
     default:return false;
   }
 #else

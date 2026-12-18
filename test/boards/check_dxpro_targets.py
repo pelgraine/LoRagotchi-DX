@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""DX-Pro targets: 16 screen boards, each the matching water_* target with only LORAGOTCHI_DXPRO=1 added.
+"""DX-Pro targets: 17 screen boards, each the matching water_* target with only LORAGOTCHI_DXPRO=1 added.
 Resolved configuration only; no build, hardware or flash acceptance claim."""
 import json,re,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 cfg={s:dict(v) for s,v in json.loads(subprocess.check_output(['pio','project','config','--json-output'],cwd=ROOT,text=True))}
-boards=['heltec_t096_ble','heltec_t114_ble','heltec_t190_ble','heltec_v3_ble','heltec_v4_oled_ble','lilygo_tbeam_1w_ble',
+boards=['heltec_t096_ble','heltec_t114_ble','heltec_t190_ble','heltec_v3_ble','heltec_v4_oled_ble','lilygo_tbeam_1w_ble','lilygo_tbeam_1w2_ble',
   'lilygo_tdeck_ble','lilygo_tdeck_usb','m5stack_cardputer','rak4630_ble','rak4631_ble','station_g2_ble',
   'station_g3_esp32_ble','thinknode_m2_ble','wio_tracker_l1_1w_ble','wio_tracker_l1_ble']
 assert {s[10:] for s in cfg if s.startswith('env:dxpro_')}==set(boards)
@@ -19,4 +19,4 @@ for b in boards:
 # The flag is added to no other target and nothing was added to the hidden stock-MeshCore file.
 assert {s for s,v in cfg.items() if any('LORAGOTCHI_DXPRO' in f for f in v.get('build_flags',[]))}=={'env:dxpro_'+b for b in boards}
 assert 'DXPRO' not in (ROOT/'platformio-meshcore.ini').read_text()
-print('PASS 16 dxpro_ targets = water_ targets + LORAGOTCHI_DXPRO=1 only')
+print('PASS 17 dxpro_ targets = water_ targets + LORAGOTCHI_DXPRO=1 only')
