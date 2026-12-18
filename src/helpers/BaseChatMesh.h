@@ -40,6 +40,13 @@ public:
 
 #define MAX_ANON_CONTACTS  8
 
+// CONTACTS_IN_PSRAM (ESP32 boards with PSRAM only): the contact table and its sort order
+// are allocated in PSRAM at start-up (resetContacts), instead of being part of the object,
+// so a large MAX_CONTACTS does not use up the chip's own RAM (T-Beam 1W2: 2000 contacts).
+#if defined(CONTACTS_IN_PSRAM) && !(defined(ESP32) && defined(BOARD_HAS_PSRAM))
+  #error CONTACTS_IN_PSRAM needs an ESP32 board with PSRAM (BOARD_HAS_PSRAM)
+#endif
+
 #ifndef MAX_CONNECTIONS
   #define MAX_CONNECTIONS  16
 #endif
@@ -61,9 +68,15 @@ class BaseChatMesh : public mesh::Mesh {
 
   friend class ContactsIterator;
 
+#if defined(CONTACTS_IN_PSRAM)
+  ContactInfo* contacts;   // MAX_CONTACTS+MAX_ANON_CONTACTS slots in PSRAM (see resetContacts)
+  int num_contacts;
+  int* sort_array;         // MAX_CONTACTS+MAX_ANON_CONTACTS entries in PSRAM
+#else
   ContactInfo contacts[MAX_CONTACTS+MAX_ANON_CONTACTS];
   int num_contacts;
   int sort_array[MAX_CONTACTS+MAX_ANON_CONTACTS];
+#endif
   int matching_peer_indexes[MAX_SEARCH_RESULTS];
   unsigned long txt_send_timeout;
 #ifdef MAX_GROUP_CHANNELS
@@ -81,7 +94,13 @@ protected:
   BaseChatMesh(mesh::Radio& radio, mesh::MillisecondClock& ms, mesh::RNG& rng, mesh::RTCClock& rtc, mesh::PacketManager& mgr, mesh::MeshTables& tables)
       : mesh::Mesh(radio, ms, rng, rtc, mgr, tables)
   {
+  #if defined(CONTACTS_IN_PSRAM)
+    contacts = NULL;     // allocated by the first resetContacts() call, in begin()
+    sort_array = NULL;
+    num_contacts = MAX_ANON_CONTACTS;
+  #else
     resetContacts();
+  #endif
 
   #ifdef MAX_GROUP_CHANNELS
     memset(channels, 0, sizeof(channels));
@@ -95,6 +114,14 @@ protected:
   void bootstrapRTCfromContacts();
 
   void resetContacts() {
+  #if defined(CONTACTS_IN_PSRAM)
+    // The Arduino core only hands out PSRAM once it has started it, which is after this object
+    // is built, so the tables are allocated (zero-filled) on the first call, from begin().
+    if (contacts == NULL) {
+      contacts = (ContactInfo*) ps_calloc(MAX_CONTACTS+MAX_ANON_CONTACTS, sizeof(ContactInfo));
+      sort_array = (int*) ps_calloc(MAX_CONTACTS+MAX_ANON_CONTACTS, sizeof(int));
+    }
+  #endif
     memset(contacts, 0, sizeof(contacts[0])*MAX_ANON_CONTACTS);   // set all to have type = ADV_TYPE_NONE(0)
     num_contacts = MAX_ANON_CONTACTS;  // seed the first contacts for anon requests
   }

@@ -4786,6 +4786,11 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
     LoRaFishSpecies::habitatPosition(loRaFishSpecies,fish.evolution,w,(uint32_t)millis(),0,x,y,right,LoRaFishSpecies::idleMotionFor(loRaFishSpecies,display.isEink()),&pose,idleFloorY,idleAirY);
 
   const int bodyOffset=LoRaFishLayout::bodyOffset(h);
+#if LORAGOTCHI_HAS_PLANTS
+  const bool homeRooted=LoRaFishSpecies::plant(loRaFishSpecies); // a plant stays where it stands: fed and asleep in place
+#else
+  const bool homeRooted=false;
+#endif
 #ifdef LORAGOTCHI_NATIVE_UI
   if (h>64 && !(pose&LoRaFishSpecies::PoseOwnsY) && (!LoRaFishSpecies::waterMotion(loRaFishSpecies) || loRaFishSpecies==LoRaFishSpecies::Jellyfish))
     y=30+(int)(11*sinf(millis()/5100.0f));
@@ -4803,6 +4808,7 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
   if (loRaFishFeeding) {
     const unsigned long elapsed=millis()-loRaFishFeedStarted;
     const int foodX=w/2+18;
+    const int foodDropX=homeRooted ? x+12 : foodX; // a plant's food lands beside it
     const int targetX=foodX-15;
     const int targetY=35+bodyOffset;
 
@@ -4810,10 +4816,10 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
       const float dropProgress=elapsed/(float)LORAFISH_FEED_DROP_MS;
       const int foodY=18+bodyOffset+(int)(16*dropProgress);
       display.setColor(UIColor::primary_txt);
-      display.fillRect(foodX,foodY,2,2);
+      display.fillRect(foodDropX,foodY,2,2);
     }
 
-    if (elapsed>=LORAFISH_FEED_NOTICE_MS && elapsed<LORAFISH_FEED_DONE_MS) {
+    if (!homeRooted && elapsed>=LORAFISH_FEED_NOTICE_MS && elapsed<LORAFISH_FEED_DONE_MS) {
       if (!loRaFishFeedChasing) {
         loRaFishFeedStartX=x;
         loRaFishFeedStartY=y;
@@ -4857,7 +4863,7 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
 
  drawLoRaFishHygiene(display);
   const bool localSleeping = loRaFishIsSleeping();
-  const int homeTargetX=localSleeping ? (loragotchiDXGuest.present ? w/3 : w/2-5) : x;
+  const int homeTargetX=localSleeping ? ((loragotchiDXGuest.present && !homeRooted) ? w/3 : w/2-5) : x;
   const int homeTargetY=localSleeping ? 38+bodyOffset : y;
   loRaFishBeginTravelAnimation(loRaFishHomeTravelAnimation,w,homeTargetX,homeTargetY);
   if (!loragotchiDXHome.away && !loragotchiDXHome.committing) {
@@ -4867,7 +4873,7 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
     if (loRaFishHomeTravelAnimation.active && loRaFishHomeTravelAnimation.entering)
       homeTraveling=loRaFishDrawTravelAnimation(display,loRaFishHomeTravelAnimation);
     if (!homeTraveling && !loRaFishHomeTravelAnimation.active && localSleeping) {
-      const int sleepX = loragotchiDXGuest.present ? w/3 : w/2-5;
+      const int sleepX = (loragotchiDXGuest.present && !homeRooted) ? w/3 : w/2-5;
       const int sleepY = 38+bodyOffset;
       drawHomeFishSprite(display,sleepX,sleepY,true);
       display.setColor(UIColor::primary_txt);

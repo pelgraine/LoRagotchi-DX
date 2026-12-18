@@ -123,6 +123,16 @@
       "required_hardware": "Matching TFT/OLED display and control input fitted; bare/screenless versions are not supported."
     },
     {
+      "environment": "LilyGo_TBeam_1W2_LoRaGotchi_DX_ble",
+      "base_environment": "LilyGo_TBeam_1W2_companion_radio_ble",
+      "display": "SH1106Display",
+      "board": "t_beam_1w",
+      "target": "build",
+      "experimental": true,
+      "hardware_tested": false,
+      "required_hardware": "Matching TFT/OLED display and control input fitted; bare/screenless versions are not supported."
+    },
+    {
       "environment": "LilyGo_TLora_V2_1_1_6_LoRaGotchi_DX_ble",
       "base_environment": "LilyGo_TLora_V2_1_1_6_companion_radio_ble",
       "display": "SSD1306Display",

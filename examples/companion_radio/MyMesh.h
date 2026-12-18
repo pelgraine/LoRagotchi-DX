@@ -122,6 +122,9 @@ void loragotchiDXSave();
 #ifndef OFFLINE_QUEUE_SIZE
 #define OFFLINE_QUEUE_SIZE 16
 #endif
+#if defined(OFFLINE_QUEUE_IN_PSRAM) && !(defined(ESP32) && defined(BOARD_HAS_PSRAM))
+#error OFFLINE_QUEUE_IN_PSRAM needs an ESP32 board with PSRAM (BOARD_HAS_PSRAM)
+#endif
 
 #ifndef BLE_NAME_PREFIX
 #define BLE_NAME_PREFIX "MeshCore-"
@@ -357,7 +360,13 @@ private:
     bool isChannelMsg() const;
   };
   int offline_queue_len;
+#if defined(OFFLINE_QUEUE_IN_PSRAM)
+  // OFFLINE_QUEUE_IN_PSRAM (ESP32 boards with PSRAM only): the queue is allocated in PSRAM
+  // at start-up (begin), so a long queue does not use up the chip's own RAM (T-Beam 1W2: 1024).
+  Frame* offline_queue;
+#else
   Frame offline_queue[OFFLINE_QUEUE_SIZE];
+#endif
 
   struct AckTableEntry {
     unsigned long msg_sent;

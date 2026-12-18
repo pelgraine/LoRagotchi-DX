@@ -70,6 +70,7 @@ assert {s[4:] for s in config if s.startswith('env:air_')}==set(air)
 print('PASS 16 Air aliases; original DX/Water hardware, radio, memory and dependencies unchanged')
 
 land={name.replace('water_','land_'):parent for name,parent in water.items()}
+land['land_lilygo_tbeam_1w2_ble']='LilyGo_TBeam_1W2_LoRaGotchi_DX_ble' # T-Beam 1W2: Land only, no Water/Air builds
 for alias,parent in land.items():
  assert 'env:'+alias in picker,alias # must be in platformio.ini (picker), not only platformio-meshcore.ini
  a=config['env:'+alias];p=config['env:'+parent]
@@ -79,4 +80,4 @@ for alias,parent in land.items():
  assert 'LORAGOTCHI_LAND_EDITION' not in ' '.join(p['build_flags']),parent
 assert {s[4:] for s in config if s.startswith('env:land_')}==set(land)
 assert not any('LAND' in ' '.join(config[s]['build_flags']) for s in config if not s.startswith('env:land_') and 'build_flags' in config[s])
-print('PASS 16 Land aliases; original DX/Water/Air hardware, radio, memory and dependencies unchanged')
+print('PASS 17 Land aliases; original DX/Water/Air hardware, radio, memory and dependencies unchanged')

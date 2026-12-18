@@ -37,6 +37,7 @@ def resolve_base(section):
 
 single_app_profiles = {
     'LilyGo_TBeam_1W_LoRaGotchi_DX_ble',
+    'LilyGo_TBeam_1W2_LoRaGotchi_DX_ble',
     'Station_G2_LoRaGotchi_DX_ble',
     'Station_G3_ESP32_LoRaGotchi_DX_ble',
 }
@@ -106,5 +107,5 @@ for row in manifest['targets']:
 assert seen == {s[4:] for s in config if s.startswith('env:') and
                 not s.startswith(('env:water_','env:air_','env:land_','env:dxpro_')) and s != 'env:RAK_4630_LoRaGotchi_DX_ble' and
                 '-D LORAGOTCHI_EXPERIMENTAL=1' in config[s].get('build_flags', [])}
-assert len(seen) == 42
-print(f'PASS: {len(seen)} resolved TFT/OLED DX profiles; original hardware/RF preserved; three audited single-app layouts')
+assert len(seen) == 43
+print(f'PASS: {len(seen)} resolved TFT/OLED DX profiles; original hardware/RF preserved; four audited single-app layouts')

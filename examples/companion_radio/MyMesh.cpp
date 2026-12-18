@@ -1257,6 +1257,9 @@ MyMesh::MyMesh(mesh::Radio &radio, mesh::RNG &rng, mesh::RTCClock &rtc, SimpleMe
   _iter_started = false;
   _cli_rescue = false;
   cli_command[0] = 0;
+#if defined(OFFLINE_QUEUE_IN_PSRAM)
+  offline_queue = NULL;   // allocated in begin()
+#endif
   offline_queue_len = 0;
   app_target_ver = 0;
   clearPendingReqs();
@@ -1297,6 +1300,10 @@ MyMesh::MyMesh(mesh::Radio &radio, mesh::RNG &rng, mesh::RTCClock &rtc, SimpleMe
 }
 
 void MyMesh::begin() {
+#if defined(OFFLINE_QUEUE_IN_PSRAM)
+  // The Arduino core only hands out PSRAM once it has started it, which is after this object is built.
+  if (offline_queue == NULL) offline_queue = (Frame*) ps_calloc(OFFLINE_QUEUE_SIZE, sizeof(Frame));
+#endif
   BaseChatMesh::begin();
 
   if (!_store->loadMainIdentity(self_id)) {
@@ -1420,7 +1427,7 @@ void MyMesh::handleCmdFrame(size_t len) {
     int i = 0;
     out_frame[i++] = RESP_CODE_DEVICE_INFO;
     out_frame[i++] = FIRMWARE_VER_CODE;
-    out_frame[i++] = MAX_CONTACTS / 2;   // v3+
+    out_frame[i++] = MAX_CONTACTS / 2 > 255 ? 255 : MAX_CONTACTS / 2;   // v3+ (one byte: above 510 contacts the app is told 510)
     out_frame[i++] = MAX_GROUP_CHANNELS; // v3+
     memcpy(&out_frame[i], &_prefs.ble_pin, 4);
     i += 4;

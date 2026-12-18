@@ -4,7 +4,8 @@
 #include <string.h>
 #include "LoRaGotchiVersion.h"
 
-// Shared registry: Water 0..14, Air 256..273, Land 512..554; 15..255, 274..511 and 555+ reserved.
+// Shared registry: Water 0..14, Air 256..273, Land 512..554, Land plants 555..556 (Sunflower and Cactus,
+// LORAGOTCHI_HAS_PLANTS builds only, see LoRaGotchiVersion.h); 15..255, 274..511 and 557+ reserved.
 // IDs are permanent protocol identities, not menu positions.
 namespace LoRaFishSpecies {
 enum : uint16_t {
@@ -20,14 +21,28 @@ enum : uint16_t {
   Rhino=536, Camel=537, BactrianCamel=538, Bison=539,
   Frog=540, Crocodile=541, Lizard=542, Turtle=543, Snake=544,
   Unicorn=545, Dragon=546, Griffin=547, Phoenix=548, Sauropod=549, TRex=550,
-  Wolf=551, Fox=552, Bear=553, Kitsune=554
+  Wolf=551, Fox=552, Bear=553, Kitsune=554,
+  // Land plants, appended after the animals (LORAGOTCHI_HAS_PLANTS builds only; elsewhere these two IDs stay unknown).
+  Sunflower=555, Cactus=556
 };
 static constexpr uint8_t count=15;
 static constexpr uint8_t airCount=18;
-static constexpr uint8_t landCount=43;
+// The Land animals, one 2-frame mask each in LoRaFishLandArt.h. The plants have their own art (LoRaFishPlantArt.h).
+static constexpr uint8_t landArtCount=43;
+#if LORAGOTCHI_HAS_PLANTS
+static constexpr uint8_t landCount=landArtCount+2;
+#else
+static constexpr uint8_t landCount=landArtCount;
+#endif
 inline bool waterKnown(uint16_t id) { return id<count; }
 inline bool airKnown(uint16_t id) { return id>=Eagle && id<=Bug; }
+#if LORAGOTCHI_HAS_PLANTS
+inline bool landKnown(uint16_t id) { return id>=Dog && id<=Cactus; }
+// Sunflower and Cactus: rooted, they stand in one place and sway (sunflower) or wiggle their arms (cactus).
+inline bool plant(uint16_t id) { return id==Sunflower || id==Cactus; }
+#else
 inline bool landKnown(uint16_t id) { return id>=Dog && id<=Kitsune; }
+#endif
 inline bool known(uint16_t id) { return waterKnown(id) || airKnown(id) || landKnown(id); }
 // Known AND belongs to this build's habitat (Land build: Land IDs; Air build: Air IDs; otherwise Water IDs).
 inline bool editionKnown(uint16_t id) {
@@ -56,9 +71,12 @@ inline uint8_t selectionIndex(uint16_t id) {
   return LORAGOTCHI_LAND_EDITION ? (landKnown(id) ? id-Dog : 0)
        : LORAGOTCHI_AIR_EDITION ? (airKnown(id) ? id-Eagle : 0) : (waterKnown(id) ? id : 0);
 }
-enum Movement : uint8_t { Swim, FlyMotion, Flutter, Walk, Crawl };
+enum Movement : uint8_t { Swim, FlyMotion, Flutter, Walk, Crawl, Rooted };
 inline Movement movement(uint16_t id) {
   if(landKnown(id)) {
+#if LORAGOTCHI_HAS_PLANTS
+    if(plant(id))return Rooted;
+#endif
     if(id==Frog || id==Crocodile || id==Lizard || id==Turtle || id==Snake)return Crawl;
     if(id==Dragon || id==Griffin || id==Phoenix)return FlyMotion;
     return Walk;
@@ -72,6 +90,9 @@ inline Movement movement(uint16_t id) {
 inline int habitatY(uint16_t id,int swimY,uint32_t now) {
   switch(movement(id)) {
     case Walk: case Crawl:return 37;
+#if LORAGOTCHI_HAS_PLANTS
+    case Rooted:return 38; // the row a sleeping pet lies on, so a plant does not move when it sleeps
+#endif
     case Flutter:return 30+(int)((now/140U)%3U);
     case FlyMotion:return 29+(int)((now/280U)%2U);
     default:return swimY;
@@ -129,6 +150,9 @@ inline IdleGroup idleGroup(uint16_t id) {
   if(!known(id) || waterMotion(id))return IdleNone;
   switch(movement(id)) {
     case Walk: case Crawl:return IdleGround;
+#if LORAGOTCHI_HAS_PLANTS
+    case Rooted:return IdleNone; // plants stand still: habitatPosition places them
+#endif
     case FlyMotion: case Flutter:return IdleFlyer;
     default:return IdleSwimmer;
   }
@@ -619,6 +643,17 @@ inline void habitatPosition(uint16_t id,uint8_t stage,int width,uint32_t now,
   uint8_t p=0;
   if(pose)*pose=0;
   if(waterMotion(id)) {waterPosition(id,stage,width,now,offset,x,y,right);return;}
+#if LORAGOTCHI_HAS_PLANTS
+  if(plant(id)) {
+    // Plants stay in one place. The home plant stands where a sleeping pet lies (x width/2-5,
+    // row 38, see drawLoRaFishSleeping), so it does not move at bedtime; a visiting plant stands
+    // to its right. The sprite's two frames swap on the clock (LoRaFishLandSprite::drawPlant).
+    x=offset!=0 ? width*3/4 : width/2-5;
+    y=habitatY(id,y,now);
+    right=true;
+    return;
+  }
+#endif
   const IdleGroup group=idleMotion ? idleGroup(id) : IdleNone;
   if(group!=IdleNone) {
     static naturalidle::Slot slots[2]; // home, visitor: static storage only
@@ -714,9 +749,15 @@ inline const char* lifeStage(uint16_t id, uint8_t stage) {
     if (id == Butterfly) return "CHRYSALIS";
     if (id == Honeybee || id == Fly) return "PUPA";
     if (id == Frog) return "FROGLET";
+#if LORAGOTCHI_HAS_PLANTS
+    if (id == Sunflower) return "BUD";
+#endif
     return "JUVENILE";
   }
   if (landKnown(id)) {
+#if LORAGOTCHI_HAS_PLANTS
+    if (plant(id)) return "SEEDLING";
+#endif
     switch (id) {
       case Dog: case Otter: case Mouse: case Hamster: case Wolf: return "PUP";
       case Cat: case Rabbit: case Skunk: case Fox: case Kitsune: return "KIT";
@@ -761,6 +802,9 @@ inline const char* label(uint16_t id) {
     "Panda","Sloth","Otter","Skunk","Badger","Hippo","Rhino","Camel","Bactrian camel","Bison",
     "Frog","Crocodile","Lizard","Turtle","Snake","Unicorn","Dragon","Griffin","Phoenix",
     "Sauropod","T-Rex","Wolf","Fox","Bear","Kitsune"};
+#if LORAGOTCHI_HAS_PLANTS
+  if (plant(id)) return id==Sunflower ? "Sunflower" : "Cactus";
+#endif
   return waterKnown(id) ? names[id] : airKnown(id) ? airNames[id-Eagle] :
          landKnown(id) ? landNames[id-Dog] : "Unknown (fish)";
 }
