@@ -78,6 +78,15 @@ for alias,parent in land.items():
   if key not in {'extends','build_flags'}:assert a[key]==value,(alias,key)
  assert a['build_flags']==p['build_flags']+['-D LORAGOTCHI_LAND_EDITION=1'],alias
  assert 'LORAGOTCHI_LAND_EDITION' not in ' '.join(p['build_flags']),parent
-assert {s[4:] for s in config if s.startswith('env:land_')}==set(land)
+# USB copies of a Land build: the same build with the phone link on USB in place of Bluetooth.
+land_usb={'land_lilygo_tbeam_1w2_usb':'land_lilygo_tbeam_1w2_ble'}
+for alias,parent in land_usb.items():
+ assert 'env:'+alias in picker,alias
+ a=config['env:'+alias];p=config['env:'+parent]
+ for key,value in p.items():
+  if key not in {'extends','build_flags'}:assert a[key]==value,(alias,key)
+ assert a['build_flags']==p['build_flags']+['-D ENABLE_USB_INTERFACE'],alias
+ assert a['build_unflags']==['-D BLE_PIN_CODE'],alias
+assert {s[4:] for s in config if s.startswith('env:land_')}==set(land)|set(land_usb)
 assert not any('LAND' in ' '.join(config[s]['build_flags']) for s in config if not s.startswith('env:land_') and 'build_flags' in config[s])
-print('PASS 17 Land aliases; original DX/Water/Air hardware, radio, memory and dependencies unchanged')
+print('PASS 17 Land aliases and the T-Beam 1W2 Land USB build; original DX/Water/Air hardware, radio, memory and dependencies unchanged')

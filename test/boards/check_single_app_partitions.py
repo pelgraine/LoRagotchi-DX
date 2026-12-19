@@ -58,6 +58,14 @@ def check_config(config):
             flag = '-D LORAGOTCHI_DXPRO=1' if edition == 'dxpro' else '-D LORAGOTCHI_' + edition.upper() + '_EDITION=1'
             assert a['build_flags'] == cfg['build_flags'] + [flag], alias
             expected.add(alias)
+    # T-Beam 1W2 Land over USB: the Land build with the phone link on USB in place of Bluetooth.
+    usb, ble = 'env:land_lilygo_tbeam_1w2_usb', 'env:land_lilygo_tbeam_1w2_ble'
+    for key, value in config[ble].items():
+        if key not in {'extends', 'build_flags'}:
+            assert config[usb][key] == value, (usb, key)
+    assert config[usb]['build_flags'] == config[ble]['build_flags'] + ['-D ENABLE_USB_INTERFACE'], usb
+    assert config[usb]['build_unflags'] == ['-D BLE_PIN_CODE'], usb
+    expected.add(usb)
     selected = {s for s, cfg in config.items() if cfg.get('board_build.partitions') == CSV}
     assert selected == expected, (selected, expected)
     for name in expected:
