@@ -4955,7 +4955,17 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
       drawHomeFishSprite(display,x,y,right,pose);
     if (!loRaFishGuestTravelAnimation.active) {
       display.setColor(UIColor::secondary_txt);
+#if LORAGOTCHI_HAS_PLANTS
+      // T-Beam 1W2 Land build (the plants build): the visitor's name sits at the left, just above
+      // the hills, so it stays off the home pet in the middle. Up to 7 letters, so it ends before
+      // the home pet; longer names are cut short.
+      char guestText[8];
+      LoRaFishText::display(guestText,sizeof(guestText),loragotchiDXGuest.guestName,sizeof(loragotchiDXGuest.guestName));
+      display.setCursor(2,26);
+      display.print(guestText);
+#else
       drawLoRaFishName(display,27,loragotchiDXGuest.guestName,sizeof(loragotchiDXGuest.guestName));
+#endif
     }
   } else if (loRaFishGuestTravelAnimation.active && !loRaFishGuestTravelAnimation.entering) {
     loRaFishDrawTravelAnimation(display,loRaFishGuestTravelAnimation);
