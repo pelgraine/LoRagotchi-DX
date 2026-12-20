@@ -87,6 +87,13 @@ for alias,parent in land_usb.items():
   if key not in {'extends','build_flags'}:assert a[key]==value,(alias,key)
  assert a['build_flags']==p['build_flags']+['-D ENABLE_USB_INTERFACE'],alias
  assert a['build_unflags']==['-D BLE_PIN_CODE'],alias
-assert {s[4:] for s in config if s.startswith('env:land_')}==set(land)|set(land_usb)
+# Full Land builds of their own, not aliases of a DX target: the Mesh Pocket e-ink build.
+land_own={'land_heltec_mesh_pocket_ble'}
+for name in land_own:
+ assert 'env:'+name in picker,name
+ flags=config['env:'+name]['build_flags']
+ for expected in ['-D LORAFISH_UI=1','-D LORAGOTCHI_LAND_EDITION=1','-D LORAFISH_EINK_CANVAS=1']:
+  assert expected in flags,(name,expected)
+assert {s[4:] for s in config if s.startswith('env:land_')}==set(land)|set(land_usb)|land_own
 assert not any('LAND' in ' '.join(config[s]['build_flags']) for s in config if not s.startswith('env:land_') and 'build_flags' in config[s])
-print('PASS 17 Land aliases and the T-Beam 1W2 Land USB build; original DX/Water/Air hardware, radio, memory and dependencies unchanged')
+print('PASS 17 Land aliases, the T-Beam 1W2 Land USB build and the Mesh Pocket Land build; original DX/Water/Air hardware, radio, memory and dependencies unchanged')
