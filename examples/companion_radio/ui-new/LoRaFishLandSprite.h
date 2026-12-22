@@ -49,6 +49,9 @@ template<class Display, class Colour>
 inline void draw(Display& d,int x,int y,bool right,uint16_t id,uint8_t stage,
                  uint32_t now,Colour body,Colour fins,Colour eyes,Colour background,bool noseDown=false,bool stepped=false) {
   if (!LoRaFishSpecies::landKnown(id)) return; // caller preserves legacy fish
+#if LORAGOTCHI_HAS_PET_ROCK
+  if (LoRaFishSpecies::rock(id)) return;        // the Pet Rock has its own drawing (LoRaFishRock.h)
+#endif
 #if LORAGOTCHI_HAS_PLANTS
   if (LoRaFishSpecies::plant(id)) { drawPlant(d,x,y,right,id,stage,now,body,fins,eyes,background); return; }
 #endif

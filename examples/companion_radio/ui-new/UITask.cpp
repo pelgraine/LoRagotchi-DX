@@ -135,6 +135,9 @@ static void tdeckTouchPoll() {
 #if LORAGOTCHI_HAS_LAND
 #include "LoRaFishLandSprite.h"
 #endif
+#if LORAGOTCHI_HAS_PET_ROCK
+#include "LoRaFishRock.h"
+#endif
 #endif
 #include "../MyMesh.h"
 #include "../PocketBootTrace.h"   // test builds only: start-up steps on USB serial
@@ -2633,6 +2636,30 @@ static void drawTDeck3DFish(DisplayDriver& d, int x, int y, bool right,
 }
 #endif
 
+#if LORAGOTCHI_HAS_PET_ROCK
+// Pet Rock (557), drawn by LoRaFishRock.h. The home rock turns at three points of its day (between
+// its Wake and Sleep hours); a visiting rock (pose PoseVisitor) only wobbles. Asleep (pose
+// PoseAsleep) its eyes are closed. Mono screens have no greys: the whole body (speckles, shine and
+// moss included) takes the pet's colour, the eyes the paper and ink, and the closed lids the paper,
+// to stand out on the body.
+static void drawLoRaFishRock(DisplayDriver& d,int x,int y,uint8_t stage,ColorVal body,ColorVal fins,uint8_t pose) {
+  const bool asleep=(pose&LoRaFishSpecies::PoseAsleep)!=0, home=(pose&LoRaFishSpecies::PoseVisitor)==0;
+  const uint32_t now=(uint32_t)millis();
+  if (home && !asleep) {
+    const int64_t local=loRaFishLocalEpoch();
+    LoRaFishRock::tickHome(now,(int)(local/60%1440),(int32_t)(local/86400),loRaFishWakeHour,loRaFishSleepHour);
+  }
+  LoRaFishRock::Colours<ColorVal> c;
+  if (loRaFishColorDisplay) {
+    const unsigned light=((body>>11)&31)*299*2+((body>>5)&63)*587+(body&31)*114*2;
+    c={body,fins,fins,0xDEFB,0x2104,0xDEFB,(ColorVal)(light>=31500 ? 0x2104 : 0xDEFB)};
+  } else {
+    c={body,body,body,body,UIColor::primary_txt,UIColor::window_bkg,UIColor::window_bkg};
+  }
+  LoRaFishRock::draw(d,x,y,stage,LoRaFishRock::poseAt(now,home,asleep),asleep,c);
+}
+#endif
+
 // pose = LoRaFishSpecies::Pose* bits from habitatPosition. Only a LANDED flyer gets a frozen wing frame;
 // a hovering fish wobbles at half speed; everything else (every airborne flyer) keeps the live clock.
 static void drawFishSpriteForStage(DisplayDriver& d,int x,int y,bool right,uint8_t stage,
@@ -2671,6 +2698,9 @@ static void drawFishSpriteForStage(DisplayDriver& d,int x,int y,bool right,uint8
       const unsigned light=((body>>11)&31)*299*2+((body>>5)&63)*587+(body&31)*114*2;
       eyes=loRaFishColorDisplay ? (light>=31500 ? 0x2104 : 0xDEFB) : UIColor::window_bkg;
     }
+#if LORAGOTCHI_HAS_PET_ROCK
+    if (LoRaFishSpecies::rock(species)) { drawLoRaFishRock(d,x,y,stage,body,fins,pose); d.setColor(UIColor::primary_txt); return; }
+#endif
 #if LORAGOTCHI_DXPRO
     if (LoRaFishSpecies::landKnown(species))
       LoRaFishLandSprite::draw(d,x,y,right,species,stage,animNow,
@@ -4853,7 +4883,7 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
 
   const int bodyOffset=LoRaFishLayout::bodyOffset(h);
 #if LORAGOTCHI_HAS_PLANTS
-  const bool homeRooted=LoRaFishSpecies::plant(loRaFishSpecies); // a plant stays where it stands: fed and asleep in place
+  const bool homeRooted=LoRaFishSpecies::rooted(loRaFishSpecies); // a plant (or the Pet Rock) stays where it stands: fed and asleep in place
 #else
   const bool homeRooted=false;
 #endif
@@ -4941,7 +4971,7 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
     if (!homeTraveling && !loRaFishHomeTravelAnimation.active && localSleeping) {
       const int sleepX = (loragotchiDXGuest.present && !homeRooted) ? w/3 : w/2-5;
       const int sleepY = 38+bodyOffset;
-      drawHomeFishSprite(display,sleepX,sleepY,true);
+      drawHomeFishSprite(display,sleepX,sleepY,true,LoRaFishSpecies::PoseAsleep);
       display.setColor(UIColor::primary_txt);
       display.setCursor(min(w-4,sleepX+12), max(17,sleepY-11)); display.print("z");
       display.setCursor(min(w-4,sleepX+19), max(12,sleepY-16)); display.print("Z");
@@ -5011,7 +5041,7 @@ static void drawLoRaFishAquarium(DisplayDriver& display, UITask* task) {
         loRaFishGuestTravelAnimation.entering &&
         loRaFishDrawTravelAnimation(display,loRaFishGuestTravelAnimation);
     if (!guestEntering && !loRaFishGuestTravelAnimation.active)
-      drawFishSpriteForStage(display,gx,gy,gright,loragotchiDXGuest.stage,loRaFishGuestRenderAppearance(),loragotchiDXGuest.species,gpose);
+      drawFishSpriteForStage(display,gx,gy,gright,loragotchiDXGuest.stage,loRaFishGuestRenderAppearance(),loragotchiDXGuest.species,gpose|LoRaFishSpecies::PoseVisitor);
     // If the visitor is farther back (higher in the water column), redraw the
     // home fish last so it correctly occludes the visitor where their sprites overlap.
     if (gy < y && !localSleeping && !loRaFishFeeding &&
@@ -5225,7 +5255,7 @@ static void drawLoRaFishSleeping(DisplayDriver& display, UITask* task) {
   drawLoRaFishHeader(display,loRaFishDisplayName(),tb);
   drawLoRaFishTankBattery(display,task,tb);
 
- drawHomeFishSprite(display,w/2-5,38+LoRaFishLayout::bodyOffset(h),true);
+ drawHomeFishSprite(display,w/2-5,38+LoRaFishLayout::bodyOffset(h),true,LoRaFishSpecies::PoseAsleep);
 
 display.setColor(UIColor::primary_txt);
 

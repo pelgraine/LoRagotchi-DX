@@ -65,6 +65,9 @@ inline bool isLandMarker(uint32_t code) {
 #if LORAGOTCHI_HAS_PLANTS
     case 0x1F33B: case 0x1F335:return true; // sunflower, cactus (the Land plants, LoRaGotchiVersion.h)
 #endif
+#if LORAGOTCHI_HAS_PET_ROCK
+    case 0x1FAA8:return true;               // rock (the Pet Rock, LoRaGotchiVersion.h)
+#endif
     default:return false;
   }
 #else

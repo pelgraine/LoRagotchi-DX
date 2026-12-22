@@ -5,7 +5,8 @@
 #include "LoRaGotchiVersion.h"
 
 // Shared registry: Water 0..14, Air 256..273, Land 512..554, Land plants 555..556 (Sunflower and Cactus,
-// LORAGOTCHI_HAS_PLANTS builds only, see LoRaGotchiVersion.h); 15..255, 274..511 and 557+ reserved.
+// LORAGOTCHI_HAS_PLANTS builds only, see LoRaGotchiVersion.h), Pet Rock 557 (LORAGOTCHI_HAS_PET_ROCK
+// builds only); 15..255, 274..511 and 558+ reserved.
 // IDs are permanent protocol identities, not menu positions.
 namespace LoRaFishSpecies {
 enum : uint16_t {
@@ -23,13 +24,17 @@ enum : uint16_t {
   Unicorn=545, Dragon=546, Griffin=547, Phoenix=548, Sauropod=549, TRex=550,
   Wolf=551, Fox=552, Bear=553, Kitsune=554,
   // Land plants, appended after the animals (LORAGOTCHI_HAS_PLANTS builds only; elsewhere these two IDs stay unknown).
-  Sunflower=555, Cactus=556
+  Sunflower=555, Cactus=556,
+  // Pet Rock, after the plants (LORAGOTCHI_HAS_PET_ROCK builds only; elsewhere this ID stays unknown).
+  PetRock=557
 };
 static constexpr uint8_t count=15;
 static constexpr uint8_t airCount=18;
 // The Land animals, one 2-frame mask each in LoRaFishLandArt.h. The plants have their own art (LoRaFishPlantArt.h).
 static constexpr uint8_t landArtCount=43;
-#if LORAGOTCHI_HAS_PLANTS
+#if LORAGOTCHI_HAS_PET_ROCK
+static constexpr uint8_t landCount=landArtCount+3;
+#elif LORAGOTCHI_HAS_PLANTS
 static constexpr uint8_t landCount=landArtCount+2;
 #else
 static constexpr uint8_t landCount=landArtCount;
@@ -37,9 +42,13 @@ static constexpr uint8_t landCount=landArtCount;
 inline bool waterKnown(uint16_t id) { return id<count; }
 inline bool airKnown(uint16_t id) { return id>=Eagle && id<=Bug; }
 #if LORAGOTCHI_HAS_PLANTS
-inline bool landKnown(uint16_t id) { return id>=Dog && id<=Cactus; }
+inline bool landKnown(uint16_t id) { return id>=Dog && id<=(LORAGOTCHI_HAS_PET_ROCK ? PetRock : Cactus); }
 // Sunflower and Cactus: rooted, they stand in one place and sway (sunflower) or wiggle their arms (cactus).
 inline bool plant(uint16_t id) { return id==Sunflower || id==Cactus; }
+// Pet Rock: rooted too; it wobbles and turns where it sits (ui-new/LoRaFishRock.h).
+inline bool rock(uint16_t id) { return LORAGOTCHI_HAS_PET_ROCK && id==PetRock; }
+// Everything that stays in one place: the plants and the Pet Rock.
+inline bool rooted(uint16_t id) { return plant(id) || rock(id); }
 #else
 inline bool landKnown(uint16_t id) { return id>=Dog && id<=Kitsune; }
 #endif
@@ -85,7 +94,7 @@ enum Movement : uint8_t { Swim, FlyMotion, Flutter, Walk, Crawl, Rooted };
 inline Movement movement(uint16_t id) {
   if(landKnown(id)) {
 #if LORAGOTCHI_HAS_PLANTS
-    if(plant(id))return Rooted;
+    if(rooted(id))return Rooted;
 #endif
     if(id==Frog || id==Crocodile || id==Lizard || id==Turtle || id==Snake)return Crawl;
     if(id==Dragon || id==Griffin || id==Phoenix)return FlyMotion;
@@ -203,7 +212,9 @@ enum : uint8_t {
   PoseHover=4,   // swimmer hovering: slow tail/fin wobble, still moving
   PoseOwnsY=8,   // y was set by the motion; the call site must not overwrite it
   PoseSniff=16,  // Land walker with its nose down (sniff phase); the sprite draws the head-down picture
-  PoseGround=32  // walk-fly animal on the ground: legs step by distance walked (see steppedByPose)
+  PoseGround=32, // walk-fly animal on the ground: legs step by distance walked (see steppedByPose)
+  PoseAsleep=64, // the pet is drawn asleep (only the Pet Rock's picture changes: its eyes close)
+  PoseVisitor=128 // the visiting pet, not the home one (the Pet Rock's turns are the home rock's only)
 };
 inline bool steppedByPose(uint16_t id,uint8_t pose) {
   return steppedByDistance(id) || (walkFly(id) && (pose&PoseGround)!=0);
@@ -654,8 +665,8 @@ inline void habitatPosition(uint16_t id,uint8_t stage,int width,uint32_t now,
   if(pose)*pose=0;
   if(waterMotion(id)) {waterPosition(id,stage,width,now,offset,x,y,right);return;}
 #if LORAGOTCHI_HAS_PLANTS
-  if(plant(id)) {
-    // Plants stay in one place. The home plant stands where a sleeping pet lies (x width/2-5,
+  if(rooted(id)) {
+    // Plants (and the Pet Rock) stay in one place. The home plant stands where a sleeping pet lies (x width/2-5,
     // row 38, see drawLoRaFishSleeping), so it does not move at bedtime; a visiting plant stands
     // to its right. The sprite's two frames swap on the clock (LoRaFishLandSprite::drawPlant).
     x=offset!=0 ? width*3/4 : width/2-5;
@@ -761,12 +772,14 @@ inline const char* lifeStage(uint16_t id, uint8_t stage) {
     if (id == Frog) return "FROGLET";
 #if LORAGOTCHI_HAS_PLANTS
     if (id == Sunflower) return "BUD";
+    if (rock(id)) return "STONE";
 #endif
     return "JUVENILE";
   }
   if (landKnown(id)) {
 #if LORAGOTCHI_HAS_PLANTS
     if (plant(id)) return "SEEDLING";
+    if (rock(id)) return "PEBBLE";
 #endif
     switch (id) {
       case Dog: case Otter: case Mouse: case Hamster: case Wolf: return "PUP";
@@ -814,6 +827,7 @@ inline const char* label(uint16_t id) {
     "Sauropod","T-Rex","Wolf","Fox","Bear","Kitsune"};
 #if LORAGOTCHI_HAS_PLANTS
   if (plant(id)) return id==Sunflower ? "Sunflower" : "Cactus";
+  if (rock(id)) return "Pet rock";
 #endif
   return waterKnown(id) ? names[id] : airKnown(id) ? airNames[id-Eagle] :
          landKnown(id) ? landNames[id-Dog] : "Unknown (fish)";
