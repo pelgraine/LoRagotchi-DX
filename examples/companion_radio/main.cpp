@@ -1,6 +1,7 @@
 #include <Arduino.h>   // needed for PlatformIO
 #include <Mesh.h>
 #include "MyMesh.h"
+#include "PocketBootTrace.h"   // test builds only: start-up steps on USB serial
 
 #if defined(BLE_PIN_CODE) && (defined(LORAFISH_UI) || defined(LORAGOTCHI_RX))
 #include "LoRagotchiBLEPin.h"
@@ -146,9 +147,29 @@ void halt() {
 
 void setup() {
   Serial.begin(115200);
+#if defined(MESH_POCKET_BOOT_TRACE) && defined(NRF52_PLATFORM)
+  // Give the serial monitor up to 10 seconds to connect, so no step is missed.
+  for (uint32_t waited = millis(); !Serial && millis() - waited < 10000; ) delay(10);
+  {
+    // Why the chip last started: a crash on this core restarts it as a soft reset.
+    uint8_t sd_on = 0;
+    sd_softdevice_is_enabled(&sd_on);
+    const uint32_t why = sd_on ? 0 : NRF_POWER->RESETREAS;
+    Serial.printf("[POCKET] start reason 0x%08lX:%s%s%s%s%s%s\r\n", (unsigned long)why,
+        why == 0 ? " power on" : "",
+        (why & POWER_RESETREAS_RESETPIN_Msk) ? " reset-pin" : "",
+        (why & POWER_RESETREAS_DOG_Msk) ? " watchdog" : "",
+        (why & POWER_RESETREAS_SREQ_Msk) ? " soft-reset(crash/restart/flash)" : "",
+        (why & POWER_RESETREAS_LOCKUP_Msk) ? " cpu-lockup" : "",
+        (why & (POWER_RESETREAS_OFF_Msk | POWER_RESETREAS_VBUS_Msk)) ? " wake" : "");
+    if (!sd_on) NRF_POWER->RESETREAS = 0xFFFFFFFF;   // clear, so the next start reports its own reason
+  }
+#endif
   TDECK_BOOT_TRACE("setup start");
+  POCKET_TRACE("setup start");
   board.begin();
   TDECK_BOOT_TRACE("board ready");
+  POCKET_TRACE("board ready");
 
 #ifdef HAS_EXTERNAL_WATCHDOG
   external_watchdog.begin();
@@ -156,7 +177,9 @@ void setup() {
 
 #ifdef DISPLAY_CLASS
   DisplayDriver* disp = NULL;
+  POCKET_TRACE("display begin (cleaning flashes)");
   bool display_ready = display.begin();
+  POCKET_TRACE(display_ready ? "display ready" : "display FAILED to start");
   if (display_ready) {
     disp = &display;
     disp->startFrame();
@@ -165,16 +188,20 @@ void setup() {
   #endif
     disp->drawTextCentered(disp->width() / 2, 28, "Loading...");
     disp->endFrame();
+    POCKET_TRACE("Loading... shown");
   }
 #endif
 
   TDECK_BOOT_TRACE("radio init begin");
-  if (!radio_init()) { halt(); }
+  POCKET_TRACE("radio init begin");
+  if (!radio_init()) { POCKET_TRACE("radio init FAILED - firmware stops here"); halt(); }
   TDECK_BOOT_TRACE("radio init end");
+  POCKET_TRACE("radio init ok");
 
   fast_rng.begin(radio_driver.getRngSeed());
 
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+  POCKET_TRACE("InternalFS begin");
   InternalFS.begin();
   #if defined(QSPIFLASH)
     if (!QSPIFlash.begin()) {
@@ -185,11 +212,15 @@ void setup() {
     }
   #else
   #if defined(EXTRAFS)
+      POCKET_TRACE("ExtraFS begin");
       ExtraFS.begin();
   #endif
   #endif
+  POCKET_TRACE("datastore begin");
   store.begin();
+  POCKET_TRACE("mesh begin (prefs, identity, contacts, channels)");
   the_mesh.begin();
+  POCKET_TRACE("mesh ready");
 #elif defined(RP2040_PLATFORM)
   LittleFS.begin();
   store.begin();
@@ -209,8 +240,10 @@ void setup() {
 
 #ifdef LORAFISH_UI
   TDECK_BOOT_TRACE("fish load begin");
+  POCKET_TRACE("pet load begin");
   loragotchiDXLoad();
   TDECK_BOOT_TRACE("fish load end");
+  POCKET_TRACE("pet load end");
 #endif
 
 #ifdef BLE_PIN_CODE
@@ -242,8 +275,10 @@ void setup() {
 
 // add bluetooth interface
 #if defined(BLE_PIN_CODE)
+  POCKET_TRACE("Bluetooth begin");
   bluetooth_interface.begin(BLE_NAME_PREFIX, the_mesh.getNodePrefs()->node_name, the_mesh.getBLEPin());
   interface_manager.addInterface(InterfaceType::Bluetooth, &bluetooth_interface);
+  POCKET_TRACE("Bluetooth ready");
 #endif
 
 // add wifi interface
@@ -311,8 +346,10 @@ void setup() {
 #endif
 
   TDECK_BOOT_TRACE("interface start begin");
+  POCKET_TRACE("interface start begin");
   the_mesh.startInterface(interface_manager);
   TDECK_BOOT_TRACE("interface start end");
+  POCKET_TRACE("sensors begin");
   sensors.begin();
 
 #if ENV_INCLUDE_GPS == 1
@@ -321,25 +358,48 @@ void setup() {
 
 #ifdef DISPLAY_CLASS
   TDECK_BOOT_TRACE("UI begin");
+  POCKET_TRACE("UI begin");
   ui_task.begin(disp, &sensors, the_mesh.getNodePrefs());  // still want to pass this in as dependency, as prefs might be moved
   the_mesh.setListener(&ui_task);
+  POCKET_TRACE("UI ready");
 #endif
 
   board.onBootComplete();
   TDECK_BOOT_TRACE("boot complete");
+  POCKET_TRACE("boot complete");
 }
 
+#if defined(MESH_POCKET_BOOT_TRACE) && defined(NRF52_PLATFORM)
+  static uint8_t pocket_loops = 0;   // the first two passes of loop() are traced step by step
+  #define POCKET_LOOP_STEP(stage) do { if (pocket_loops < 2) POCKET_TRACE(stage); } while (0)
+#else
+  #define POCKET_LOOP_STEP(stage) do {} while (0)
+#endif
+
 void loop() {
+  POCKET_LOOP_STEP("loop: mesh");
   the_mesh.loop();
+  POCKET_LOOP_STEP("loop: interfaces");
   interface_manager.loop();
+  POCKET_LOOP_STEP("loop: sensors");
   sensors.loop();
 #ifdef DISPLAY_CLASS
+  POCKET_LOOP_STEP("loop: UI (draws the screen)");
   ui_task.loop();
+  POCKET_LOOP_STEP("loop: UI done");
 #endif
   rtc_clock.tick();
   board.loop();
 #ifdef HAS_EXTERNAL_WATCHDOG
   external_watchdog.loop();
+#endif
+#if defined(MESH_POCKET_BOOT_TRACE) && defined(NRF52_PLATFORM)
+  if (pocket_loops < 2) pocket_loops++;
+  static uint32_t pocket_next_beat = 0;
+  if ((int32_t)(millis() - pocket_next_beat) >= 0) {   // still running: one line every 5 seconds
+    POCKET_TRACE("alive");
+    pocket_next_beat = millis() + 5000;
+  }
 #endif
 
   if (!the_mesh.hasPendingWork()) {

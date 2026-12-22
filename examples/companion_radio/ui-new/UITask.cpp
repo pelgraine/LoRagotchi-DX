@@ -137,6 +137,7 @@ static void tdeckTouchPoll() {
 #endif
 #endif
 #include "../MyMesh.h"
+#include "../PocketBootTrace.h"   // test builds only: start-up steps on USB serial
 #include "../LoRagotchiChannelStatus.h"
 #include "../NovaPetLink.h"   // Nova dashboard link (serial "nova pet"); a no-op unless asked
 #include "../NovaBaud.h"      // Nova link serial speed: the list, /lorafish.bd, "nova baud"
@@ -6382,6 +6383,7 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
 
   ui_started_at = millis();
 #ifdef LORAFISH_UI
+  POCKET_TRACE("UI: loading pet settings");
   loRaFishPartialSupported = display && display->supportsPartialUpdates();
   loRaFishOrientationSupported = display && display->supportsOrientation();
   loRaFishColorDisplay = display && display->supportsColor();
@@ -6427,6 +6429,7 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
 #endif
   _alert_expiry = 0;
 
+  POCKET_TRACE("UI: creating screens");
   splash = new SplashScreen(this);
   home = new HomeScreen(this, &rtc_clock, sensors, node_prefs);
 #ifndef LORAFISH_UI
@@ -6434,6 +6437,7 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
 #else
   msg_preview = NULL;
 #endif
+  POCKET_TRACE((splash && home) ? "UI: screens created" : "UI: screens NOT created (out of memory)");
   setCurrScreen(splash);
 }
 
