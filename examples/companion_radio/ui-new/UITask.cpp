@@ -785,7 +785,10 @@ static void openLoRaFishValue(LoRaFishSetting setting) {
       return;
 #elif LORAGOTCHI_SPECIES_EDITION
       // Mystery egg is the first entry of the list; animals follow it.
-      value = loRaFishMysterySelected ? 0 : LoRaFishSpecies::selectionIndex(loRaFishSpecies) + 1;
+      // Still on the list's first animal: open at the build's setup species instead (Mesh Pocket: Sunflower).
+      // An unfinished setup is saved with that first animal, so the saved species can't be relied on here.
+      value = loRaFishMysterySelected ? 0 : LoRaFishSpecies::selectionIndex(
+          LoRaFishSpecies::selectionIndex(loRaFishSpecies) ? loRaFishSpecies : LoRaFishSpecies::setupSpecies()) + 1;
       count = LoRaFishSpecies::selectableCount + 1;
 #endif
       break;
