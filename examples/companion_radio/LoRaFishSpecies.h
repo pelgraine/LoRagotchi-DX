@@ -64,6 +64,16 @@ inline uint8_t setSelectionIndex(uint16_t id) { return known(id) ? (uint8_t)(id-
 // Menu offsets are never persisted or sent. Legacy saves remain fish.
 static constexpr uint8_t selectableCount=LORAGOTCHI_LAND_EDITION ? landCount : LORAGOTCHI_AIR_EDITION ? airCount : count;
 static constexpr uint16_t freshSpecies=LORAGOTCHI_LAND_EDITION ? Dog : LORAGOTCHI_AIR_EDITION ? Eagle : TropicalFish;
+// The species a new pet starts on in pet setup, and so where the species list starts. The edition's
+// first animal (freshSpecies) unless a build sets LORAGOTCHI_SETUP_SPECIES to a species it carries:
+// the Mesh Pocket starts on Sunflower (555), so its one button reaches the plants first.
+inline uint16_t setupSpecies() {
+#ifdef LORAGOTCHI_SETUP_SPECIES
+  return editionKnown(LORAGOTCHI_SETUP_SPECIES) ? (uint16_t)LORAGOTCHI_SETUP_SPECIES : freshSpecies;
+#else
+  return freshSpecies;
+#endif
+}
 inline uint16_t selectionId(uint8_t index) {
   return index<selectableCount ? (LORAGOTCHI_LAND_EDITION ? Dog+index : LORAGOTCHI_AIR_EDITION ? Eagle+index : index) : freshSpecies;
 }

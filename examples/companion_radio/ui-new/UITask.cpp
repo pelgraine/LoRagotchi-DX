@@ -1142,7 +1142,7 @@ static void resetLoRaFishPet() {
   loRaFishNextPoopAt = 0;
   loRaFishCleaning = false;
   loRaFishGeneration = 1;
-  loRaFishSpecies=loRaFishEggSpecies=LoRaFishSpecies::freshSpecies;
+  loRaFishSpecies=loRaFishEggSpecies=LoRaFishSpecies::setupSpecies();
   loRaFishMysterySelected=false; loRaFishMemorialCaptured=false;
   loRaFishMysterySeed=0; loRaFishNeedsPetSetup=(LORAGOTCHI_SPECIES_EDITION!=0); loRaFishPetSetupField=0;
   loRaFishPendingEgg = false;
@@ -1532,7 +1532,7 @@ static void loadLoRaFishSettings() {
   // Only a genuinely fresh game starts with the edition default. Established
   // legacy DAT saves still default to fish when SPC1 is absent/corrupt.
   loRaFishSpecies=loRaFishEggSpecies=loRaFishNeedsPetSetup ?
-      LoRaFishSpecies::freshSpecies : LoRaFishSpecies::TropicalFish;
+      LoRaFishSpecies::setupSpecies() : LoRaFishSpecies::TropicalFish;
   loRaFishMysterySeed=0;
   loRaFishMysterySelected=false; loRaFishMemorialCaptured=false;
   loRaFishMemorialKey=0; loRaFishMemorialBody=loRaFishMemorialScales=0;
