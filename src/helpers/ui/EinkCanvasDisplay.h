@@ -4,6 +4,9 @@
 // driver gives it exactly that: a 128x64 one-bit off-screen picture, using the same built-in
 // font as the OLED. endFrame() then scales the whole picture by 1.9 (nearest neighbour) to
 // 244x122, centred on the 250x122 panel, and sends it as a partial refresh.
+// Refreshing follows the Mesh Pocket Morse build (pelgraine/MeshCore meshpocket-morse-port):
+// one white update at start-up, then a partial update only when the picture changes, with no
+// full refresh or white wipe afterwards, and the screen timeout leaves the panel alone.
 
 #include <SPI.h>
 #include <Adafruit_GFX.h>
@@ -16,10 +19,6 @@
 
 #ifndef DISPLAY_ROTATION
   #define DISPLAY_ROTATION 1
-#endif
-
-#ifndef EINK_FULL_REFRESH_MS
-  #define EINK_FULL_REFRESH_MS 300000UL   // full refresh every 5 minutes while the picture changes
 #endif
 
 class EinkCanvasDisplay : public DisplayDriver {
@@ -36,11 +35,9 @@ class EinkCanvasDisplay : public DisplayDriver {
   uint8_t _row_map[SCALED_H];
   bool _init = false;
   bool _isOn = false;
-  bool _full_refresh_pending = false;
   uint16_t _color = 0;
   uint16_t _bkg = 1;
   uint32_t _last_hash = 0;
-  uint32_t _last_full_ms = 0;
   bool _dithered = false;
   bool _mark_fish = false;
   int _water_top = 0;
@@ -59,7 +56,8 @@ public:
 
   bool isOn() override { return _isOn; }
   bool isEink() override { return true; }
-  void forceFullRefresh() override { _full_refresh_pending = true; }
+  // No forceFullRefresh() override: like the Morse build, a request for a full refresh does
+  // nothing (DisplayDriver's default), so the screen only ever gets partial updates.
   void turnOn() override;
   void turnOff() override;
   void clear() override;

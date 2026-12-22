@@ -1,11 +1,5 @@
 #include "EinkCanvasDisplay.h"
 
-// Black/white panel cleaning passes at start-up, as GxEPDDisplay does on pelgraine/MeshCore
-// delete-me (the Mesh Pocket builds there use 1). Off unless a build sets it.
-#ifndef EPD_WASHING_MACHINE_CYCLES
-  #define EPD_WASHING_MACHINE_CYCLES 0
-#endif
-
 // One bit per pixel: 1 is paper white, 0 is black. The pet's black-and-white themes use
 // the colours 0 and 1, and the driver defaults in GxEPDDisplay.cpp use GxEPD_BLACK (0) and
 // GxEPD_WHITE (0xFFFF), so any non-zero colour is white.
@@ -21,21 +15,15 @@ bool EinkCanvasDisplay::begin() {
   SPI1.begin();
   display.init(115200, true, 2, false);
   display.setRotation(DISPLAY_ROTATION);
-  display.setFullWindow();
-  for (int i = 0; i < EPD_WASHING_MACHINE_CYCLES; i++) {
-    display.fillScreen(GxEPD_BLACK);
-    display.display(false);
-    delay(2000);
-    display.fillScreen(GxEPD_WHITE);
-    display.display(false);
-    delay(2000);
-  }
   display.setPartialWindow(0, 0, display.width(), display.height());
+
+  // One white update at start-up, as the Morse build does (the library makes this first
+  // update a full one by itself); every later picture is a partial update.
+  display.fillScreen(GxEPD_WHITE);
+  display.display(true);
 
   canvas.cp437(true);   // same character set as the OLED driver
 
-  // Clear the panel on the first picture: a full wipe to white, then that picture.
-  _full_refresh_pending = true;
   _init = true;
   _isOn = true;
   return true;
@@ -47,11 +35,9 @@ void EinkCanvasDisplay::turnOn() {
 }
 
 void EinkCanvasDisplay::turnOff() {
-  // The panel keeps its last picture with no power, so the screen timeout freezes the
-  // tank instead of blanking it. powerOff() keeps the controller's memory, so the next
-  // picture can be a partial refresh with no flash.
+  // The screen timeout freezes the last picture and leaves the panel alone, as the Morse
+  // build does; pictures stop until the screen is turned on again.
   _isOn = false;
-  if (_init) display.powerOff();
 }
 
 void EinkCanvasDisplay::clear() {
@@ -181,22 +167,9 @@ void EinkCanvasDisplay::endFrame() {
   if (!_isOn) return;
 
   const uint32_t hash = frameHash();
-  if (hash == _last_hash && !_full_refresh_pending) return;   // nothing changed on screen
+  if (hash == _last_hash) return;   // nothing changed on screen
   _last_hash = hash;
 
-  const uint32_t now = millis();
-  if (now - _last_full_ms >= EINK_FULL_REFRESH_MS) _full_refresh_pending = true;
-
   scaleToPanel();
-  if (_full_refresh_pending) {
-    // Wipe to solid white with a full-waveform update first, so there is a real
-    // black/white transition to force out accumulated ghosting.
-    display.clearScreen(0xFF);
-    _full_refresh_pending = false;
-    _last_full_ms = now;
-  }
-  // Always push content with a partial update: this writes only the current register,
-  // leaving the previous one as the white just wiped to, or as the previous picture.
-  // A genuine difference between the two is what drives pixels fully black.
-  display.display(true);
+  display.display(true);   // partial update only, as the Morse build does
 }
